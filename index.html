@@ -3,84 +3,84 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Decodificador Morse</title>
+<title>Grabador Morse</title>
 <style>
-  :root{--paper:#e8edf0;--ink:#13283b;--soft:#5d7183;--line:#c3ced6;--lamp-off:#c9d3da;--lamp-on:#e8590c;--panel:#f5f8fa}
+  :root{--paper:#e8edf0;--ink:#13283b;--soft:#5d7183;--line:#c3ced6;--lamp-off:#c9d3da;--lamp-on:#e8590c;--panel:#f5f8fa;--rec:#b3261e}
   *{box-sizing:border-box}
   html,body{margin:0;background:var(--paper);color:var(--ink);font-family:"Avenir Next","Segoe UI",system-ui,sans-serif}
-  main{max-width:560px;margin:0 auto;padding:20px 18px 40px}
+  main{max-width:600px;margin:0 auto;padding:20px 18px 48px}
   h1{font-size:1.35rem;margin:6px 0 2px}
-  p.sub{margin:0 0 18px;color:var(--soft);font-size:.95rem}
-  .lampwrap{display:flex;flex-direction:column;align-items:center;gap:14px;margin:8px 0 18px}
-  #lamp{width:110px;height:110px;border-radius:50%;background:var(--lamp-off);border:3px solid var(--ink)}
-  #lamp.on{background:var(--lamp-on);box-shadow:0 0 0 10px rgba(232,89,12,.18),0 0 38px rgba(232,89,12,.55)}
-  button{font:inherit;cursor:pointer;border:2px solid var(--ink);background:var(--ink);color:var(--paper);padding:12px 26px;border-radius:999px;font-weight:600}
-  button.ghost{background:transparent;color:var(--ink);padding:8px 18px;font-weight:500}
-  button:focus-visible,input:focus-visible{outline:3px solid var(--lamp-on);outline-offset:2px}
-  #meter{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin-bottom:4px}
+  p.sub{margin:0 0 16px;color:var(--soft);font-size:.95rem}
+  h2{font-size:1rem;margin:26px 0 8px}
+  .rec{display:flex;align-items:center;gap:16px;margin:6px 0 10px}
+  #lamp{flex:0 0 54px;height:54px;border-radius:50%;background:var(--lamp-off);border:3px solid var(--ink)}
+  #lamp.on{background:var(--lamp-on);box-shadow:0 0 0 6px rgba(232,89,12,.2),0 0 22px rgba(232,89,12,.55)}
+  .recmain{flex:1}
+  button,.btn{font:inherit;cursor:pointer;border:2px solid var(--ink);background:var(--ink);color:var(--paper);padding:11px 22px;border-radius:999px;font-weight:600;display:inline-block}
+  button.rec-on{background:var(--rec);border-color:var(--rec)}
+  button.ghost,.btn.ghost{background:transparent;color:var(--ink);padding:7px 14px;font-weight:500;font-size:.9rem}
+  button:focus-visible,input:focus-visible,.btn:focus-within{outline:3px solid var(--lamp-on);outline-offset:2px}
+  #timer{font-variant-numeric:tabular-nums;font-size:1.05rem;margin-left:10px;color:var(--soft)}
+  #meter{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin-top:12px}
   #bar{height:100%;width:0;background:var(--ink)}
-  #thrmark{position:relative;height:0}
-  #thrmark i{position:absolute;top:-14px;width:2px;height:18px;background:var(--lamp-on)}
-  .lbl{font-size:.82rem;color:var(--soft);margin:14px 0 4px}
-  #peak{font-size:1.1rem;font-variant-numeric:tabular-nums;min-height:1.5rem}
+  #msg{color:var(--rec);font-size:.9rem;min-height:1.2em;margin-top:8px}
+  .card{background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:12px 14px;margin:8px 0}
+  .card .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+  .card .meta{color:var(--soft);font-size:.85rem}
+  .card .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .card audio{width:100%;margin-top:10px}
   .mono{font-family:ui-monospace,Menlo,Consolas,monospace}
-  #live{min-height:2rem;font-size:1.5rem;letter-spacing:.18em}
-  #morse{min-height:1.4rem;font-size:.95rem;color:var(--soft);word-break:break-word;letter-spacing:.06em;max-height:7em;overflow:auto}
-  #out{min-height:150px;max-height:50vh;overflow:auto;background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:14px;font-size:1.6rem;line-height:1.35;word-break:break-word}
-  #out.empty{color:var(--soft);font-size:1rem;font-family:inherit}
+  #out{min-height:90px;max-height:50vh;overflow:auto;background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:14px;font-size:1.6rem;line-height:1.35;word-break:break-word;white-space:pre-wrap}
+  #morse{margin-top:8px;font-size:.95rem;color:var(--soft);word-break:break-word;white-space:pre-wrap;max-height:9em;overflow:auto;letter-spacing:.05em}
+  #info{font-size:.88rem;color:var(--soft);margin:6px 0}
+  canvas{width:100%;height:96px;background:var(--panel);border:2px solid var(--line);border-radius:10px;display:block;margin-top:8px}
+  #prog{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:8px 0;display:none}
+  #progbar{height:100%;width:0;background:var(--lamp-on)}
   .row{display:flex;align-items:center;gap:12px;margin:8px 0}
-  .row label{flex:0 0 108px;font-size:.9rem}
+  .row label{flex:0 0 104px;font-size:.9rem}
   .row input{flex:1;accent-color:var(--lamp-on)}
   .row output{flex:0 0 64px;text-align:right;font-variant-numeric:tabular-nums;font-size:.9rem}
-  .chk{display:flex;align-items:center;gap:8px;font-size:.9rem;margin:8px 0}
-  .chk input{accent-color:var(--lamp-on);width:18px;height:18px}
-  #msg{color:#b3261e;font-size:.9rem;min-height:1.2em;text-align:center}
-  .actions{display:flex;gap:10px;justify-content:space-between;margin-top:12px}
+  .empty{color:var(--soft);font-size:.9rem}
+  input[type=file]{display:none}
 </style>
 </head>
 <body>
 <main>
-  <h1>Decodificador Morse</h1>
-  <p class="sub">Escucha pitidos cerca de 600 Hz y los traduce a texto. Barra: margen del tono sobre el ruido.</p>
+  <h1>Grabador Morse</h1>
+  <p class="sub">Graba, guarda y traduce después. Analiza el audio completo, sin escuchar en vivo.</p>
 
-  <div class="lampwrap">
+  <div class="rec">
     <div id="lamp" aria-hidden="true"></div>
-    <button id="go">Escuchar</button>
-    <div id="msg" role="status"></div>
+    <div class="recmain">
+      <button id="go">Grabar</button><span id="timer"></span>
+      <div id="meter"><div id="bar"></div></div>
+    </div>
   </div>
+  <div id="msg" role="status"></div>
+  <label class="btn ghost" for="file">Cargar archivo de audio</label>
+  <input id="file" type="file" accept="audio/*">
 
-  <div id="meter"><div id="bar"></div></div>
-  <div id="thrmark"><i id="thr"></i></div>
+  <h2>Grabaciones guardadas</h2>
+  <div id="list"><div class="empty">Sin grabaciones.</div></div>
 
-  <div class="lbl">Frecuencia detectada</div>
-  <div id="peak">—</div>
-
-  <div class="lbl">Letra en curso</div>
-  <div id="live" class="mono">&nbsp;</div>
-
-  <div class="lbl">Texto decodificado</div>
-  <div id="out" class="empty mono" aria-live="polite">Toca «Escuchar» y acerca el teléfono a la fuente.</div>
-
-  <div class="lbl">Morse recibido (/ = espacio entre palabras)</div>
+  <h2>Traducción</h2>
+  <div id="prog"><div id="progbar"></div></div>
+  <div id="info">Elegí una grabación y tocá «Traducir».</div>
+  <div id="out" class="mono"></div>
   <div id="morse" class="mono"></div>
+  <canvas id="cv" aria-label="Línea de tiempo de la señal"></canvas>
+  <div class="btns" style="margin-top:10px"><button class="ghost" id="copy">Copiar texto</button></div>
 
-  <div class="actions">
-    <button class="ghost" id="clear">Borrar</button>
-    <button class="ghost" id="copy">Copiar</button>
-  </div>
-
-  <div class="lbl">Ajustes</div>
+  <h2>Ajustes</h2>
   <div class="row"><label for="freq">Frecuencia</label>
     <input id="freq" type="range" min="300" max="1500" step="10" value="600"><output id="freqv">600 Hz</output></div>
   <div class="row"><label for="sens">Sensibilidad</label>
-    <input id="sens" type="range" min="1" max="10" step="1" value="6"><output id="sensv">6</output></div>
-  <label class="chk"><input type="checkbox" id="auto" checked> Ajustar fino al tono (±120 Hz)</label>
-  <label class="chk"><input type="checkbox" id="autospeed" checked> Velocidad automática</label>
-  <div class="row"><label for="dot">Punto (ms)</label>
-    <input id="dot" type="range" min="30" max="400" step="5" value="90"><output id="dotv">90</output></div>
+    <input id="sens" type="range" min="1" max="10" step="1" value="5"><output id="sensv">5</output></div>
+  <p class="empty">Busca el tono a ±150 Hz de la frecuencia elegida. Al traducir, usa el tono real que encuentra.</p>
 </main>
 
 <script>
+//CORE-START
 const MORSE = {
   ".-":"A","-...":"B","-.-.":"C","-..":"D",".":"E","..-.":"F","--.":"G","....":"H","..":"I",
   ".---":"J","-.-":"K",".-..":"L","--":"M","-.":"N","---":"O",".--.":"P","--.-":"Q",".-.":"R",
@@ -88,196 +88,307 @@ const MORSE = {
   "-----":"0",".----":"1","..---":"2","...--":"3","....-":"4",".....":"5","-....":"6","--...":"7","---..":"8","----.":"9",
   ".-.-.-":".","--..--":",","..--..":"?",".----.":"'","-.-.--":"!","-..-.":"/","---...":":","-....-":"-",".-..-.":'"',".--.-.":"@"
 };
-const $ = id => document.getElementById(id);
-const lamp=$("lamp"), bar=$("bar"), thr=$("thr"), live=$("live"), out=$("out"), msg=$("msg"), morseEl=$("morse");
-const go=$("go"), freqEl=$("freq"), sensEl=$("sens"), dotEl=$("dot");
-
-let ctx=null, analyser=null, analyser2=null, stream=null, timer=null, buf=null, fbuf=null;
-let fEff=600, running=false, tickN=0, pkHold=0, pkTime=0;
-let tone=false, tStart=0, lastEnd=0, tEnd=performance.now();
-let marks=[];            // {d: duración ms, gap: pausa previa ms}
-const MIN_MARK=35, MAX_MARKS=20000;
-
-function thrDb(){ return 16 - sensEl.value; }  // margen mínimo tono/ruido en dB
-function updateLabels(){
-  $("freqv").textContent = freqEl.value+" Hz";
-  $("sensv").textContent = sensEl.value;
-  $("dotv").textContent = dotEl.value;
-  thr.style.left = Math.min(100, thrDb()/30*100)+"%";
+const nextTick = () => new Promise(r => setTimeout(r, 0));
+function decimate(x, M){
+  const n=Math.floor(x.length/M), y=new Float32Array(n);
+  for(let i=0;i<n;i++){ let s=0; for(let k=0;k<M;k++) s+=x[i*M+k]; y[i]=s/(M*32768); }
+  return y;
 }
-freqEl.oninput = sensEl.oninput = dotEl.oninput = () => { fEff=+freqEl.value; updateLabels(); decode(); };
-$("autospeed").onchange = () => { dotEl.disabled = $("autospeed").checked; decode(); };
-dotEl.disabled = true;
-updateLabels();
-
-let hann=null, xw=null;
-function goertzelW(x, f, fs){
-  const k = 2*Math.cos(2*Math.PI*f/fs); let s1=0, s2=0;
-  for(let i=0;i<x.length;i++){ const s = x[i] + k*s1 - s2; s2=s1; s1=s; }
-  return s1*s1 + s2*s2 - k*s1*s2;
+function gpow(x, f, fs){
+  const k=2*Math.cos(2*Math.PI*f/fs); let s1=0, s2=0;
+  for(let i=0;i<x.length;i++){ const s=x[i]+k*s1-s2; s2=s1; s1=s; }
+  return s1*s1+s2*s2-k*s1*s2;
 }
-// Devuelve margen en dB entre el tono y el ruido de bandas vecinas (resiste viento, cotorras, soplido)
-function measure(){
-  analyser.getFloatTimeDomainData(buf);
-  const fs=ctx.sampleRate, N=buf.length, f0=fEff;
-  if(!hann){ hann=new Float32Array(N); xw=new Float32Array(N);
-    for(let i=0;i<N;i++) hann[i]=0.5-0.5*Math.cos(2*Math.PI*i/(N-1)); }
-  for(let i=0;i<N;i++) xw[i]=buf[i]*hann[i];
-  const pt = Math.max(goertzelW(xw,f0-25,fs), goertzelW(xw,f0,fs), goertzelW(xw,f0+25,fs));
-  if(Math.sqrt(pt)*4/N < 5e-4) return 0;            // sin señal útil
-  const refs=[];
-  for(const d of [-300,-240,-180,-120,120,180,240,300]){
-    const f=f0+d; if(f>60 && f<fs/2-100) refs.push(goertzelW(xw,f,fs));
+function median(a){ const b=Float64Array.from(a).sort(); return b[b.length>>1]; }
+function otsu(v, lo=0, hi=40, bins=80){
+  const h=new Float64Array(bins); let tot=0;
+  for(const s of v){ const c=Math.min(hi-1e-9,Math.max(lo,s)); h[Math.floor((c-lo)/(hi-lo)*bins)]++; tot++; }
+  let best=-1, bt=10;
+  for(let i=1;i<bins;i++){
+    let w0=0,m0=0,w1=0,m1=0;
+    for(let j=0;j<bins;j++){ const c=lo+(j+.5)*(hi-lo)/bins, p=h[j]/tot; if(j<i){w0+=p;m0+=p*c}else{w1+=p;m1+=p*c} }
+    if(w0<1e-4||w1<1e-4) continue;
+    const vb=w0*w1*Math.pow(m0/w0-m1/w1,2);
+    if(vb>best){best=vb; bt=lo+i*(hi-lo)/bins;}
   }
-  refs.sort((a,b)=>a-b);
-  const nz = refs.length ? refs[refs.length>>1] : 1e-12;   // mediana: ignora chillidos aislados
-  return 10*Math.log10(pt/(nz+1e-12));
+  return bt;
 }
-function peakFreq(){
-  analyser2.getFloatFrequencyData(fbuf);
-  const hz = ctx.sampleRate/analyser2.fftSize;
-  const lo=Math.floor(200/hz), hi=Math.floor(2000/hz);
-  let m=-Infinity, mi=0, sum=0;
-  for(let i=lo;i<=hi;i++){ sum+=fbuf[i]; if(fbuf[i]>m){m=fbuf[i];mi=i;} }
-  if(m - sum/(hi-lo+1) < 25 || m < -95) return 0;
-  const a=fbuf[mi-1], b=fbuf[mi], c=fbuf[mi+1], d=a-2*b+c;
-  return (mi + (d ? 0.5*(a-c)/d : 0))*hz;
-}
-function trackPeak(now){
-  const f = peakFreq();
-  const base = +freqEl.value;
-  if(f){
-    pkHold=f; pkTime=now;
-    // solo seguir tonos cercanos a la frecuencia elegida (±120 Hz): evita armónicos y ruido
-    if($("auto").checked && Math.abs(f-base) <= 120) fEff = fEff*0.7 + f*0.3;
-    else if(!$("auto").checked) fEff = base;
-    $("peak").textContent = Math.round(f)+" Hz  (usando "+Math.round(fEff)+" Hz)";
-  }else if(now - pkTime > 1200){
-    fEff = base;
-    $("peak").textContent = pkHold ? "sin tono (último: "+Math.round(pkHold)+" Hz)" : "sin tono";
-  }
-}
-
-// Estima duración del punto y límite punto/raya con todas las marcas recibidas
-function estimate(){
-  if(!$("autospeed").checked){ const u=+dotEl.value; return {u, mid:u*2}; }
-  const L = marks.map(m=>Math.log(m.d));
-  if(L.length<2) return {u:90, mid:Infinity};
-  let c1=Math.min(...L), c2=Math.max(...L);
+function cluster(d){
+  const L=d.map(Math.log); let c1=Math.min(...L), c2=Math.max(...L);
   for(let k=0;k<15;k++){
     let s1=0,n1=0,s2=0,n2=0;
     for(const v of L){ if(Math.abs(v-c1)<=Math.abs(v-c2)){s1+=v;n1++}else{s2+=v;n2++} }
     if(n1) c1=s1/n1; if(n2) c2=s2/n2;
   }
-  const d1=Math.exp(c1), d2=Math.exp(c2);
-  if(d2/d1 < 1.9) return {u:Math.exp((c1+c2)/2), mid:Infinity}; // todo puntos
-  const u=(d1+d2/3)/2;
-  dotEl.value = Math.round(u); $("dotv").textContent = Math.round(u);
-  return {u, mid:Math.sqrt(d1*d2)};
+  return [Math.exp(c1), Math.exp(c2)];
 }
-
-// Decodifica TODO el mensaje desde cero: corrige errores tempranos al aprender la velocidad
-function decode(final){
-  const {u,mid} = estimate();
+// segs: [[inicio_ms, fin_ms], ...] → texto
+function decodeSegs(segs){
+  const dur=s=>s[1]-s[0];
+  if(segs.length<3) return {text:"",morse:"",u:0,n:segs.length};
+  let [d1,d2]=cluster(segs.map(dur));
+  let u = d2/d1>=1.9 ? (d1+d2/3)/2 : d1;
+  // ráfagas separadas por silencios largos; las de 1–2 pitidos son ruido (cotorras, chasquidos)
+  const groups=[[segs[0]]];
+  for(let i=1;i<segs.length;i++){
+    if(segs[i][0]-segs[i-1][1] >= 15*u) groups.push([segs[i]]); else groups[groups.length-1].push(segs[i]);
+  }
+  let big=groups.filter(g=>g.length>=3);
+  let flat=(big.length?big:groups).flat();
+  // dos pasadas: aprende velocidad y descarta pitidos cortos sueltos
+  let d=flat.map(dur);
+  for(let p=0;p<2;p++){ [d1,d2]=cluster(d); d=d.filter(v=>v>=0.5*d1); }
+  const keep=flat.filter(s=>dur(s)>=0.5*d1);
+  const two=d2/d1>=1.9;
+  const mid=two?Math.sqrt(d1*d2):Infinity;
+  u=two?(d1+d2/3)/2:d1;
   let text="", morse="", cur="";
-  const flush=()=>{ if(cur){ text += MORSE[cur]||"?"; morse += cur+" "; cur=""; } };
-  for(let i=0;i<marks.length;i++){
+  const flush=()=>{ if(cur){ text+=MORSE[cur]||"?"; morse+=cur+" "; cur=""; } };
+  keep.forEach((s,i)=>{
     if(i>0){
-      const g=marks[i].gap;
-      if(g >= 5*u){ flush(); text+=" "; morse+="/ "; }
-      else if(g >= 2*u) flush();
+      const g=s[0]-keep[i-1][1];
+      if(g>=15*u){ flush(); text+="\n"; morse+="\n"; }
+      else if(g>=5*u){ flush(); text+=" "; morse+="/ "; }
+      else if(g>=2*u) flush();
     }
-    cur += marks[i].d < mid ? "." : "-";
-  }
-  if(cur){
-    const trail = tone ? 0 : performance.now() - tEnd;
-    if(final || trail >= 2*u){
-      flush();
-      if(trail >= 7*u && marks.length){ text+=" "; morse+="/ "; }
-    }
-  }
-  live.textContent = cur ? cur.replace(/\./g,"•").replace(/-/g,"—") : "\u00a0";
-  if(text.trim()){ out.classList.remove("empty"); out.textContent=text; out.scrollTop=out.scrollHeight; }
-  morseEl.textContent = morse.replace(/\./g,"•").replace(/-/g,"—");
-  morseEl.scrollTop = morseEl.scrollHeight;
+    cur += dur(s)<mid ? "." : "-";
+  });
+  flush();
+  return {text:text.trim(), morse:morse.trim(), u, n:keep.length};
 }
+async function analyze(pcm, rate, base, sens, prog){
+  const P=(v,s)=>prog&&prog(v,s);
+  const M=Math.max(1,Math.round(rate/12000)), fs=rate/M, y=decimate(pcm,M);
+  const N=256, hann=new Float32Array(N), xw=new Float32Array(N);
+  for(let i=0;i<N;i++) hann[i]=0.5-0.5*Math.cos(2*Math.PI*i/(N-1));
+  const frame=end=>{ for(let i=0;i<N;i++) xw[i]=y[end-N+i]*hann[i]; };
+  if(y.length<N*4) return {error:"Audio demasiado corto."};
 
-const BRIDGE=25;           // ms: une cortes breves por desvanecimiento
-let cur=null;
-function closeCur(){
-  if(cur && cur.e!==null){
-    const d = cur.e - cur.s;
-    if(d >= MIN_MARK){
-      marks.push({d, gap: marks.length ? cur.s - lastEnd : 0});
-      if(marks.length > MAX_MARKS) marks.shift();
-      lastEnd = cur.e; decode();
-    }
+  // 1) buscar el tono real (votos por fotograma cerca de la frecuencia elegida)
+  const cands=[]; for(let f=base-150; f<=base+150; f+=10) if(f>100) cands.push(f);
+  const hist=new Float64Array(cands.length), hop1=Math.round(fs*0.02);
+  for(let end=N,k=0; end<=y.length; end+=hop1,k++){
+    frame(end);
+    const pw=cands.map(f=>gpow(xw,f,fs));
+    let bi=0; for(let i=1;i<pw.length;i++) if(pw[i]>pw[bi]) bi=i;
+    if(Math.sqrt(pw[bi])*4/N>1e-4 && 10*Math.log10(pw[bi]/(median(pw)+1e-12))>10) hist[bi]++;
+    if(k%400===0){ P(0.15*end/y.length,"Buscando tono"); await nextTick(); }
   }
-  cur=null;
-}
-function tick(){
-  const now=performance.now();
-  if(++tickN % 5 === 0) trackPeak(now);
-  const snr=measure(), t=thrDb();
-  bar.style.width = Math.min(100, Math.max(0,snr)/30*100)+"%";
-  if(!tone && snr > t){
-    tone=true; lamp.classList.add("on");
-    if(cur && cur.e!==null && now-cur.e <= BRIDGE) cur.e=null;
-    else { closeCur(); cur={s:now,e:null}; }
-  }else if(tone && snr < t-3){
-    tone=false; tEnd=now; cur.e=now; lamp.classList.remove("on");
+  let mi=-1, ms=0;
+  for(let i=0;i<hist.length;i++){ let s=0; for(let j=Math.max(0,i-2);j<=Math.min(hist.length-1,i+2);j++) s+=hist[j]; if(s>ms){ms=s;mi=i;} }
+  let f0=base, found=false;
+  if(mi>=0 && ms>=5){
+    let sw=0, sf=0;
+    for(let j=Math.max(0,mi-3);j<=Math.min(cands.length-1,mi+3);j++){ sw+=hist[j]; sf+=hist[j]*cands[j]; }
+    f0=sf/sw; found=true;
   }
-  if(!tone && cur && cur.e!==null && now-cur.e > BRIDGE) closeCur();
-  if(tickN % 15 === 0) decode();
-}
 
-async function start(){
-  msg.textContent="";
+  // 2) margen tono/ruido (dB) cada 8 ms
+  const refs=[-300,-240,-180,-120,120,180,240,300].map(d=>f0+d).filter(f=>f>60&&f<fs/2-100);
+  const hop2=Math.max(1,Math.round(fs*0.008)), T=[], S=[];
+  for(let end=N,k=0; end<=y.length; end+=hop2,k++){
+    frame(end);
+    const pt=Math.max(gpow(xw,f0-25,fs),gpow(xw,f0,fs),gpow(xw,f0+25,fs));
+    let snr=0;
+    if(Math.sqrt(pt)*4/N>1e-4) snr=10*Math.log10(pt/(median(refs.map(f=>gpow(xw,f,fs)))+1e-12));
+    T.push((end-N/2)/fs*1000); S.push(snr);
+    if(k%300===0){ P(0.15+0.8*end/y.length,"Analizando"); await nextTick(); }
+  }
+
+  // 3) umbral automático (Otsu) + sensibilidad
+  const sorted=Float64Array.from(S).sort(), q=p=>sorted[Math.floor(p*(sorted.length-1))];
+  const mid=q(0.5)+0.5*(q(0.95)-q(0.5));              // punto medio entre ruido típico y tono fuerte
+  const thr=Math.min(20,Math.max(6,Math.max(otsu(S),mid)))+(5-sens)*0.8, hyst=3;
+  let on=false, s0=0; const raw=[];
+  for(let i=0;i<S.length;i++){
+    if(!on && S[i]>thr){on=true; s0=T[i];}
+    else if(on && S[i]<thr-hyst){on=false; raw.push([s0,T[i]]);}
+  }
+  if(on) raw.push([s0,T[T.length-1]]);
+  const segs=[];
+  for(const a of raw){ const l=segs[segs.length-1]; if(l && a[0]-l[1]<=25) l[1]=a[1]; else segs.push([a[0],a[1]]); }
+  const marks=segs.filter(s=>s[1]-s[0]>=35);
+  const r=decodeSegs(marks);
+  P(1,"Listo");
+  return {f0, found, thr, T, S, segs:marks, ...r, dur:y.length/fs};
+}
+//CORE-END
+
+/* ---------- interfaz ---------- */
+const $=id=>document.getElementById(id);
+const freqEl=$("freq"), sensEl=$("sens"), msg=$("msg");
+freqEl.oninput=sensEl.oninput=()=>{ $("freqv").textContent=freqEl.value+" Hz"; $("sensv").textContent=sensEl.value; };
+
+// almacenamiento (IndexedDB, con respaldo en memoria)
+let mem=[], dbOK=true;
+const openDB=()=>new Promise((res,rej)=>{
+  if(!window.indexedDB) return rej(new Error("sin idb"));
+  const r=indexedDB.open("morse-rec",1);
+  r.onupgradeneeded=()=>{ const d=r.result; d.createObjectStore("meta",{keyPath:"id",autoIncrement:true}); d.createObjectStore("data"); };
+  r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error);
+});
+async function saveRec(name,rate,pcm){
+  const meta={name,date:Date.now(),rate,dur:pcm.length/rate,size:pcm.byteLength};
   try{
-    stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-  }catch(e){
-    msg.textContent = !window.isSecureContext ? "Sin acceso al micrófono. Abre el archivo desde una página https."
-                                              : "Permiso de micrófono denegado. Actívalo en el navegador.";
-    return;
-  }
-  ctx = new (window.AudioContext||window.webkitAudioContext)();
-  await ctx.resume();
-  const src = ctx.createMediaStreamSource(stream);
-  analyser = ctx.createAnalyser(); analyser.fftSize = 1024; analyser.smoothingTimeConstant=0;
-  buf = new Float32Array(analyser.fftSize);
-  src.connect(analyser);
-  analyser2 = ctx.createAnalyser(); analyser2.fftSize = 8192; analyser2.smoothingTimeConstant = 0;
-  fbuf = new Float32Array(analyser2.frequencyBinCount);
-  src.connect(analyser2);
-  tone=false; cur=null; tEnd=performance.now(); lastEnd=tEnd;
-  timer = setInterval(tick, 10);
-  running=true; go.textContent="Detener";
+    const db=await openDB();
+    await new Promise((res,rej)=>{
+      const tx=db.transaction(["meta","data"],"readwrite");
+      const rq=tx.objectStore("meta").add(meta);
+      rq.onsuccess=()=>tx.objectStore("data").put(pcm.buffer.slice(0),rq.result);
+      tx.oncomplete=res; tx.onerror=()=>rej(tx.error);
+    });
+  }catch(e){ dbOK=false; mem.push({...meta,id:Date.now(),pcm}); msg.textContent="No se pudo guardar en el teléfono. Descargá el WAV para conservarla."; }
 }
-function stop(){
-  clearInterval(timer);
-  if(stream) stream.getTracks().forEach(t=>t.stop());
-  if(ctx) ctx.close();
-  if(tone){ tone=false; tEnd=performance.now(); cur.e=tEnd; }
-  closeCur();
-  lamp.classList.remove("on"); bar.style.width="0";
-  running=false; go.textContent="Escuchar";
-  decode(true);
+async function listRecs(){
+  let out=[...mem];
+  try{ const db=await openDB(); out=out.concat(await new Promise((res,rej)=>{ const r=db.transaction("meta").objectStore("meta").getAll(); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); })); }catch(e){}
+  return out.sort((a,b)=>b.date-a.date);
 }
-go.onclick = () => running ? stop() : start();
+async function getPCM(id){
+  const m=mem.find(r=>r.id===id); if(m) return m.pcm;
+  const db=await openDB();
+  const buf=await new Promise((res,rej)=>{ const r=db.transaction("data").objectStore("data").get(id); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); });
+  return new Int16Array(buf);
+}
+async function delRec(id){
+  mem=mem.filter(r=>r.id!==id);
+  try{ const db=await openDB(); await new Promise((res,rej)=>{ const tx=db.transaction(["meta","data"],"readwrite"); tx.objectStore("meta").delete(id); tx.objectStore("data").delete(id); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); }); }catch(e){}
+}
+function wavBlob(pcm,rate){
+  const b=new ArrayBuffer(44+pcm.length*2), v=new DataView(b), w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  w(0,"RIFF"); v.setUint32(4,36+pcm.length*2,true); w(8,"WAVEfmt "); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,rate,true); v.setUint32(28,rate*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,"data"); v.setUint32(40,pcm.length*2,true);
+  new Int16Array(b,44).set(pcm); return new Blob([b],{type:"audio/wav"});
+}
+const fmtT=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+const fmtD=t=>new Date(t).toLocaleString("es-AR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
 
-$("clear").onclick = () => {
-  marks=[]; cur=null; lastEnd=performance.now(); tEnd=lastEnd;
-  out.classList.add("empty"); out.textContent="Toca «Escuchar» y acerca el teléfono a la fuente.";
-  live.innerHTML="&nbsp;"; morseEl.textContent="";
+async function renderList(){
+  const recs=await listRecs(), box=$("list");
+  box.innerHTML="";
+  if(!recs.length){ box.innerHTML='<div class="empty">Sin grabaciones.</div>'; return; }
+  for(const r of recs){
+    const c=document.createElement("div"); c.className="card";
+    c.innerHTML='<div class="top"><strong></strong><span class="meta"></span></div><div class="btns"></div>';
+    c.querySelector("strong").textContent=r.name;
+    c.querySelector(".meta").textContent=fmtT(r.dur)+" · "+(r.size/1048576).toFixed(1)+" MB";
+    const btns=c.querySelector(".btns");
+    const add=(t,fn)=>{ const b=document.createElement("button"); b.className="ghost"; b.textContent=t; b.onclick=fn; btns.appendChild(b); return b; };
+    add("Traducir",()=>translate(r));
+    add("Escuchar",async()=>{ let a=c.querySelector("audio"); if(a){a.pause();a.remove();return;}
+      const pcm=await getPCM(r.id); a=document.createElement("audio"); a.controls=true; a.src=URL.createObjectURL(wavBlob(pcm,r.rate)); c.appendChild(a); a.play().catch(()=>{}); });
+    add("Descargar WAV",async()=>{ const pcm=await getPCM(r.id), u=URL.createObjectURL(wavBlob(pcm,r.rate)), a=document.createElement("a"); a.href=u; a.download=r.name.replace(/[^\w\-]+/g,"_")+".wav"; a.click(); });
+    add("Borrar",async()=>{ if(c.dataset.sure!=="1"){ c.dataset.sure="1"; c.querySelector(".btns").lastChild.textContent="¿Seguro? Tocar de nuevo"; return; } await delRec(r.id); renderList(); });
+    box.appendChild(c);
+  }
+}
+
+// traducción
+let busy=false;
+async function translate(r){
+  if(busy) return; busy=true;
+  $("prog").style.display="block"; $("out").textContent=""; $("morse").textContent="";
+  $("info").textContent="Preparando…";
+  try{
+    const pcm=await getPCM(r.id);
+    const res=await analyze(pcm,r.rate,+freqEl.value,+sensEl.value,(v,s)=>{ $("progbar").style.width=Math.round(v*100)+"%"; $("info").textContent=s+" "+Math.round(v*100)+" %"; });
+    if(res.error){ $("info").textContent=res.error; return; }
+    show(res,r);
+  }catch(e){ $("info").textContent="Error al analizar: "+e.message; }
+  finally{ busy=false; $("prog").style.display="none"; }
+}
+function show(res,r){
+  const tono = res.found ? "Tono "+Math.round(res.f0)+" Hz" : "Sin tono claro cerca de "+freqEl.value+" Hz";
+  const vel = res.u ? " · punto "+Math.round(res.u)+" ms (≈"+Math.round(1200/res.u)+" WPM)" : "";
+  $("info").textContent=r.name+" · "+tono+vel+" · "+res.segs.length+" pitidos";
+  $("out").textContent=res.text||"(sin texto: probá otra sensibilidad o frecuencia)";
+  $("morse").textContent=res.morse.replace(/\./g,"•").replace(/-/g,"—");
+  draw(res);
+}
+function draw(res){
+  const cv=$("cv"), dpr=window.devicePixelRatio||1, W=cv.clientWidth*dpr, H=cv.clientHeight*dpr;
+  cv.width=W; cv.height=H; const g=cv.getContext("2d");
+  const total=res.T[res.T.length-1]||1;
+  g.fillStyle="rgba(232,89,12,.28)";
+  for(const s of res.segs) g.fillRect(s[0]/total*W,0,Math.max(1,(s[1]-s[0])/total*W),H);
+  g.strokeStyle="#13283b"; g.lineWidth=1.5*dpr; g.beginPath();
+  const per=Math.max(1,Math.floor(res.S.length/W));
+  for(let x=0;x<W;x++){
+    let m=0; for(let k=x*per;k<(x+1)*per&&k<res.S.length;k++) m=Math.max(m,res.S[k]);
+    const y=H-Math.min(1,m/40)*(H-4)-2; x?g.lineTo(x,y):g.moveTo(x,y);
+  }
+  g.stroke();
+  g.strokeStyle="#e8590c"; g.setLineDash([6*dpr,4*dpr]); const ty=H-Math.min(1,res.thr/40)*(H-4)-2;
+  g.beginPath(); g.moveTo(0,ty); g.lineTo(W,ty); g.stroke(); g.setLineDash([]);
+}
+$("copy").onclick=async()=>{ const t=$("out").textContent; if(!t) return; try{ await navigator.clipboard.writeText(t); msg.textContent="Texto copiado."; }catch(e){ msg.textContent="No se pudo copiar."; } setTimeout(()=>msg.textContent="",1800); };
+
+// grabación
+let ctx=null, stream=null, node=null, analyser=null, chunks=[], recT0=0, timerI=null, liveI=null, recording=false, wake=null, rate=48000;
+let lbuf=null, lhann=null, lxw=null;
+function liveSnr(){
+  analyser.getFloatTimeDomainData(lbuf);
+  const fs=ctx.sampleRate, N=lbuf.length, f0=+freqEl.value;
+  for(let i=0;i<N;i++) lxw[i]=lbuf[i]*lhann[i];
+  const pt=Math.max(gpow(lxw,f0-60,fs),gpow(lxw,f0,fs),gpow(lxw,f0+60,fs));
+  if(Math.sqrt(pt)*4/N<1e-4) return 0;
+  const rf=[-300,-240,-180,-120,120,180,240,300].map(d=>f0+d).filter(f=>f>60).map(f=>gpow(lxw,f,fs));
+  return 10*Math.log10(pt/(median(rf)+1e-12));
+}
+async function startRec(){
+  msg.textContent="";
+  try{ stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}); }
+  catch(e){ msg.textContent=!window.isSecureContext?"Sin micrófono: abrí la página por https.":"Permiso de micrófono denegado."; return; }
+  ctx=new (window.AudioContext||window.webkitAudioContext)(); await ctx.resume(); rate=ctx.sampleRate;
+  const src=ctx.createMediaStreamSource(stream), mute=ctx.createGain(); mute.gain.value=0; mute.connect(ctx.destination);
+  chunks=[];
+  const push=f=>{ const o=new Int16Array(f.length); for(let i=0;i<f.length;i++){ const v=Math.max(-1,Math.min(1,f[i])); o[i]=v<0?v*32768:v*32767; } chunks.push(o); };
+  try{
+    const code="class R extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(4096);this.n=0;}process(i){const c=i[0][0];if(c){for(let k=0;k<c.length;k++){this.b[this.n++]=c[k];if(this.n===4096){this.port.postMessage(this.b.slice(0));this.n=0;}}}return true;}}registerProcessor('rec',R);";
+    const url=URL.createObjectURL(new Blob([code],{type:"application/javascript"}));
+    await ctx.audioWorklet.addModule(url);
+    node=new AudioWorkletNode(ctx,"rec"); node.port.onmessage=e=>push(e.data);
+  }catch(e){
+    node=ctx.createScriptProcessor(4096,1,1); node.onaudioprocess=e=>push(e.inputBuffer.getChannelData(0));
+  }
+  src.connect(node); node.connect(mute);
+  analyser=ctx.createAnalyser(); analyser.fftSize=1024; analyser.smoothingTimeConstant=0; src.connect(analyser);
+  lbuf=new Float32Array(1024); lxw=new Float32Array(1024); lhann=new Float32Array(1024);
+  for(let i=0;i<1024;i++) lhann[i]=0.5-0.5*Math.cos(2*Math.PI*i/1023);
+  try{ wake=await navigator.wakeLock.request("screen"); }catch(e){}
+  recT0=performance.now(); recording=true;
+  $("go").textContent="Detener y guardar"; $("go").classList.add("rec-on");
+  timerI=setInterval(()=>{ $("timer").textContent="● "+fmtT((performance.now()-recT0)/1000); },250);
+  liveI=setInterval(()=>{ const s=liveSnr(); $("bar").style.width=Math.min(100,Math.max(0,s)/30*100)+"%"; $("lamp").classList.toggle("on",s>10); },40);
+}
+async function stopRec(){
+  recording=false; clearInterval(timerI); clearInterval(liveI);
+  try{ node.disconnect(); }catch(e){}
+  stream.getTracks().forEach(t=>t.stop()); await ctx.close(); try{ wake&&wake.release(); }catch(e){}
+  $("go").textContent="Grabar"; $("go").classList.remove("rec-on"); $("timer").textContent=""; $("bar").style.width="0"; $("lamp").classList.remove("on");
+  const n=chunks.reduce((a,c)=>a+c.length,0);
+  if(n<rate*0.5){ msg.textContent="Grabación demasiado corta."; return; }
+  const pcm=new Int16Array(n); let o=0; for(const c of chunks){ pcm.set(c,o); o+=c.length; } chunks=[];
+  const rec={name:"Grabación "+fmtD(Date.now()),rate};
+  await saveRec(rec.name,rate,pcm); await renderList();
+  const first=(await listRecs())[0]; if(first) translate(first);
+}
+$("go").onclick=()=>recording?stopRec():startRec();
+
+// cargar archivo
+$("file").onchange=async e=>{
+  const f=e.target.files[0]; if(!f) return; msg.textContent="Leyendo archivo…";
+  try{
+    const ac=new (window.AudioContext||window.webkitAudioContext)();
+    const ab=await ac.decodeAudioData(await f.arrayBuffer()); ac.close();
+    const ch=ab.numberOfChannels, n=ab.length, pcm=new Int16Array(n), data=[...Array(ch).keys()].map(i=>ab.getChannelData(i));
+    for(let i=0;i<n;i++){ let s=0; for(let c=0;c<ch;c++) s+=data[c][i]; s/=ch; s=Math.max(-1,Math.min(1,s)); pcm[i]=s<0?s*32768:s*32767; }
+    await saveRec(f.name,ab.sampleRate,pcm); await renderList(); msg.textContent="";
+    const first=(await listRecs())[0]; if(first) translate(first);
+  }catch(err){ msg.textContent="No se pudo leer ese audio."; }
+  e.target.value="";
 };
-$("copy").onclick = async () => {
-  const txt = out.classList.contains("empty") ? "" : out.textContent;
-  if(!txt) return;
-  try{ await navigator.clipboard.writeText(txt); msg.textContent="Texto copiado."; }
-  catch(e){ msg.textContent="No se pudo copiar."; }
-  setTimeout(()=>msg.textContent="",1800);
-};
+renderList();
 </script>
 </body>
 </html>
-
