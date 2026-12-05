@@ -241,6 +241,8 @@ function stop(){
   clearInterval(timer);
   if(stream) stream.getTracks().forEach(t=>t.stop());
   if(ctx) ctx.close();
+  if(tone){ const now=performance.now(), d=now-tStart; tone=false; tEnd=now;
+    if(d>=MIN_MARK) marks.push({d, gap: marks.length ? tStart-lastEnd : 0}); }
   lamp.classList.remove("on"); bar.style.width="0";
   running=false; go.textContent="Escuchar";
   decode(true);
