@@ -5,37 +5,35 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Decodificador Morse</title>
 <style>
-  :root{
-    --paper:#e8edf0; --ink:#13283b; --soft:#5d7183; --line:#c3ced6;
-    --lamp-off:#c9d3da; --lamp-on:#e8590c; --panel:#f5f8fa;
-  }
+  :root{--paper:#e8edf0;--ink:#13283b;--soft:#5d7183;--line:#c3ced6;--lamp-off:#c9d3da;--lamp-on:#e8590c;--panel:#f5f8fa}
   *{box-sizing:border-box}
-  html,body{margin:0;background:var(--paper);color:var(--ink);
-    font-family:"Avenir Next","Segoe UI",system-ui,sans-serif}
+  html,body{margin:0;background:var(--paper);color:var(--ink);font-family:"Avenir Next","Segoe UI",system-ui,sans-serif}
   main{max-width:560px;margin:0 auto;padding:20px 18px 40px}
-  h1{font-size:1.35rem;margin:6px 0 2px;letter-spacing:.01em}
+  h1{font-size:1.35rem;margin:6px 0 2px}
   p.sub{margin:0 0 18px;color:var(--soft);font-size:.95rem}
   .lampwrap{display:flex;flex-direction:column;align-items:center;gap:14px;margin:8px 0 18px}
-  #lamp{width:120px;height:120px;border-radius:50%;background:var(--lamp-off);
-    border:3px solid var(--ink);transition:background .04s,box-shadow .04s}
+  #lamp{width:110px;height:110px;border-radius:50%;background:var(--lamp-off);border:3px solid var(--ink)}
   #lamp.on{background:var(--lamp-on);box-shadow:0 0 0 10px rgba(232,89,12,.18),0 0 38px rgba(232,89,12,.55)}
-  button{font:inherit;cursor:pointer;border:2px solid var(--ink);background:var(--ink);color:var(--paper);
-    padding:12px 26px;border-radius:999px;font-weight:600}
+  button{font:inherit;cursor:pointer;border:2px solid var(--ink);background:var(--ink);color:var(--paper);padding:12px 26px;border-radius:999px;font-weight:600}
   button.ghost{background:transparent;color:var(--ink);padding:8px 18px;font-weight:500}
   button:focus-visible,input:focus-visible{outline:3px solid var(--lamp-on);outline-offset:2px}
   #meter{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin-bottom:4px}
-  #bar{height:100%;width:0;background:var(--ink);transition:width .05s}
+  #bar{height:100%;width:0;background:var(--ink)}
   #thrmark{position:relative;height:0}
   #thrmark i{position:absolute;top:-14px;width:2px;height:18px;background:var(--lamp-on)}
   .lbl{font-size:.82rem;color:var(--soft);margin:14px 0 4px}
-  #live{min-height:2.2rem;font-size:1.6rem;letter-spacing:.18em;font-family:ui-monospace,Menlo,Consolas,monospace}
-  #out{min-height:150px;background:var(--panel);border:2px solid var(--line);border-radius:10px;
-    padding:14px;font-size:1.7rem;line-height:1.35;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace}
+  #peak{font-size:1.1rem;font-variant-numeric:tabular-nums;min-height:1.5rem}
+  .mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+  #live{min-height:2rem;font-size:1.5rem;letter-spacing:.18em}
+  #morse{min-height:1.4rem;font-size:.95rem;color:var(--soft);word-break:break-word;letter-spacing:.06em;max-height:7em;overflow:auto}
+  #out{min-height:150px;max-height:50vh;overflow:auto;background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:14px;font-size:1.6rem;line-height:1.35;word-break:break-word}
   #out.empty{color:var(--soft);font-size:1rem;font-family:inherit}
   .row{display:flex;align-items:center;gap:12px;margin:8px 0}
   .row label{flex:0 0 108px;font-size:.9rem}
   .row input{flex:1;accent-color:var(--lamp-on)}
   .row output{flex:0 0 64px;text-align:right;font-variant-numeric:tabular-nums;font-size:.9rem}
+  .chk{display:flex;align-items:center;gap:8px;font-size:.9rem;margin:8px 0}
+  .chk input{accent-color:var(--lamp-on);width:18px;height:18px}
   #msg{color:#b3261e;font-size:.9rem;min-height:1.2em;text-align:center}
   .actions{display:flex;gap:10px;justify-content:space-between;margin-top:12px}
 </style>
@@ -54,11 +52,17 @@
   <div id="meter"><div id="bar"></div></div>
   <div id="thrmark"><i id="thr"></i></div>
 
-  <div class="lbl">Señal en curso</div>
-  <div id="live" aria-live="off">&nbsp;</div>
+  <div class="lbl">Frecuencia detectada</div>
+  <div id="peak">—</div>
+
+  <div class="lbl">Letra en curso</div>
+  <div id="live" class="mono">&nbsp;</div>
 
   <div class="lbl">Texto decodificado</div>
-  <div id="out" class="empty" aria-live="polite">Toca «Escuchar» y acerca el teléfono a la fuente.</div>
+  <div id="out" class="empty mono" aria-live="polite">Toca «Escuchar» y acerca el teléfono a la fuente.</div>
+
+  <div class="lbl">Morse recibido (/ = espacio entre palabras)</div>
+  <div id="morse" class="mono"></div>
 
   <div class="actions">
     <button class="ghost" id="clear">Borrar</button>
@@ -67,9 +71,13 @@
 
   <div class="lbl">Ajustes</div>
   <div class="row"><label for="freq">Frecuencia</label>
-    <input id="freq" type="range" min="400" max="1000" step="10" value="600"><output id="freqv">600 Hz</output></div>
+    <input id="freq" type="range" min="300" max="1500" step="10" value="600"><output id="freqv">600 Hz</output></div>
   <div class="row"><label for="sens">Sensibilidad</label>
     <input id="sens" type="range" min="1" max="10" step="1" value="6"><output id="sensv">6</output></div>
+  <label class="chk"><input type="checkbox" id="auto" checked> Seguir el tono automáticamente</label>
+  <label class="chk"><input type="checkbox" id="autospeed" checked> Velocidad automática</label>
+  <div class="row"><label for="dot">Punto (ms)</label>
+    <input id="dot" type="range" min="30" max="400" step="5" value="90"><output id="dotv">90</output></div>
 </main>
 
 <script>
@@ -80,117 +88,152 @@ const MORSE = {
   "-----":"0",".----":"1","..---":"2","...--":"3","....-":"4",".....":"5","-....":"6","--...":"7","---..":"8","----.":"9",
   ".-.-.-":".","--..--":",","..--..":"?",".----.":"'","-.-.--":"!","-..-.":"/","---...":":","-....-":"-",".-..-.":'"',".--.-.":"@"
 };
-
 const $ = id => document.getElementById(id);
-const lamp=$("lamp"), bar=$("bar"), thr=$("thr"), live=$("live"), out=$("out"), msg=$("msg");
-const go=$("go"), freqEl=$("freq"), sensEl=$("sens");
+const lamp=$("lamp"), bar=$("bar"), thr=$("thr"), live=$("live"), out=$("out"), msg=$("msg"), morseEl=$("morse");
+const go=$("go"), freqEl=$("freq"), sensEl=$("sens"), dotEl=$("dot");
 
-let ctx=null, analyser=null, stream=null, timer=null, buf=null;
-let running=false;
+let ctx=null, analyser=null, analyser2=null, stream=null, timer=null, buf=null, fbuf=null;
+let running=false, tickN=0, pkHold=0, pkTime=0;
+let tone=false, tStart=0, lastEnd=0, tEnd=performance.now();
+let marks=[];            // {d: duración ms, gap: pausa previa ms}
+const MIN_MARK=25, MAX_MARKS=20000;
 
-// estado de decodificación
-let unit=80;               // duración del punto (ms), se adapta
-let tone=false, tStart=0, tEnd=performance.now();
-let symbols="", text="", spaced=false, letterFlushed=true;
-
-function threshold(){ return 0.34 - sensEl.value*0.028; } // 0.31 (baja) → 0.06 (alta)
-
+function threshold(){ return 0.34 - sensEl.value*0.028; }
 function updateLabels(){
   $("freqv").textContent = freqEl.value+" Hz";
   $("sensv").textContent = sensEl.value;
+  $("dotv").textContent = dotEl.value;
   thr.style.left = Math.min(100, threshold()/0.5*100)+"%";
 }
-freqEl.oninput = sensEl.oninput = updateLabels;
+freqEl.oninput = sensEl.oninput = dotEl.oninput = () => { updateLabels(); decode(); };
+$("autospeed").onchange = () => { dotEl.disabled = $("autospeed").checked; decode(); };
+dotEl.disabled = true;
 updateLabels();
 
-// Goertzel: potencia normalizada (0 a 0.5 para tono puro)
 function goertzel(x, f, fs){
-  const k = 2*Math.cos(2*Math.PI*f/fs);
-  let s1=0, s2=0;
+  const k = 2*Math.cos(2*Math.PI*f/fs); let s1=0, s2=0;
   for(let i=0;i<x.length;i++){
-    const w = 0.5-0.5*Math.cos(2*Math.PI*i/(x.length-1)); // ventana Hann
+    const w = 0.5-0.5*Math.cos(2*Math.PI*i/(x.length-1));
     const s = x[i]*w + k*s1 - s2; s2=s1; s1=s;
   }
   return s1*s1 + s2*s2 - k*s1*s2;
 }
-
 function measure(){
   analyser.getFloatTimeDomainData(buf);
-  const fs = ctx.sampleRate, f0 = +freqEl.value;
+  const fs=ctx.sampleRate, f0=+freqEl.value, N=buf.length;
   let energy=0;
-  for(let i=0;i<buf.length;i++){ const w=0.5-0.5*Math.cos(2*Math.PI*i/(buf.length-1)); energy += (buf[i]*w)*(buf[i]*w); }
-  if(energy < 1e-4) return 0;               // silencio
-  const p = Math.max(goertzel(buf,f0-35,fs), goertzel(buf,f0,fs), goertzel(buf,f0+35,fs));
-  return p / (buf.length * energy * 0.375 * 2) * 0.5 * 2; // ≈ 0..0.5
+  for(let i=0;i<N;i++){ const w=0.5-0.5*Math.cos(2*Math.PI*i/(N-1)); energy += (buf[i]*w)*(buf[i]*w); }
+  if(energy < 5e-5) return 0;
+  const p = Math.max(goertzel(buf,f0-40,fs), goertzel(buf,f0,fs), goertzel(buf,f0+40,fs));
+  return p / (N * energy * 0.75);
+}
+function peakFreq(){
+  analyser2.getFloatFrequencyData(fbuf);
+  const hz = ctx.sampleRate/analyser2.fftSize;
+  const lo=Math.floor(200/hz), hi=Math.floor(2000/hz);
+  let m=-Infinity, mi=0, sum=0;
+  for(let i=lo;i<=hi;i++){ sum+=fbuf[i]; if(fbuf[i]>m){m=fbuf[i];mi=i;} }
+  if(m - sum/(hi-lo+1) < 25 || m < -95) return 0;
+  const a=fbuf[mi-1], b=fbuf[mi], c=fbuf[mi+1], d=a-2*b+c;
+  return (mi + (d ? 0.5*(a-c)/d : 0))*hz;
+}
+function trackPeak(now){
+  const f = peakFreq();
+  if(f){
+    pkHold=f; pkTime=now;
+    $("peak").textContent = Math.round(f)+" Hz";
+    if($("auto").checked){
+      freqEl.value = Math.round(Math.min(1500, Math.max(300, (+freqEl.value)*0.75 + f*0.25)));
+      updateLabels();
+    }
+  }else if(now - pkTime > 1200){
+    $("peak").textContent = pkHold ? "sin tono (último: "+Math.round(pkHold)+" Hz)" : "sin tono";
+  }
 }
 
-function flushLetter(){
-  if(!symbols) return;
-  text += MORSE[symbols] || "?";
-  symbols=""; letterFlushed=true; render();
-}
-function addSpace(){
-  if(text && !text.endsWith(" ")){ text += " "; render(); }
+// Estima duración del punto y límite punto/raya con todas las marcas recibidas
+function estimate(){
+  if(!$("autospeed").checked){ const u=+dotEl.value; return {u, mid:u*2}; }
+  const L = marks.map(m=>Math.log(m.d));
+  if(L.length<2) return {u:90, mid:Infinity};
+  let c1=Math.min(...L), c2=Math.max(...L);
+  for(let k=0;k<15;k++){
+    let s1=0,n1=0,s2=0,n2=0;
+    for(const v of L){ if(Math.abs(v-c1)<=Math.abs(v-c2)){s1+=v;n1++}else{s2+=v;n2++} }
+    if(n1) c1=s1/n1; if(n2) c2=s2/n2;
+  }
+  const d1=Math.exp(c1), d2=Math.exp(c2);
+  if(d2/d1 < 1.9) return {u:Math.exp((c1+c2)/2), mid:Infinity}; // todo puntos
+  const u=(d1+d2/3)/2;
+  dotEl.value = Math.round(u); $("dotv").textContent = Math.round(u);
+  return {u, mid:Math.sqrt(d1*d2)};
 }
 
-function render(){
-  live.textContent = symbols.replace(/\./g,"•").replace(/-/g,"—") || "\u00a0";
-  if(text){ out.classList.remove("empty"); out.textContent=text; }
+// Decodifica TODO el mensaje desde cero: corrige errores tempranos al aprender la velocidad
+function decode(final){
+  const {u,mid} = estimate();
+  let text="", morse="", cur="";
+  const flush=()=>{ if(cur){ text += MORSE[cur]||"?"; morse += cur+" "; cur=""; } };
+  for(let i=0;i<marks.length;i++){
+    if(i>0){
+      const g=marks[i].gap;
+      if(g >= 5*u){ flush(); text+=" "; morse+="/ "; }
+      else if(g >= 2*u) flush();
+    }
+    cur += marks[i].d < mid ? "." : "-";
+  }
+  if(cur){
+    const trail = tone ? 0 : performance.now() - tEnd;
+    if(final || trail >= 2*u){
+      flush();
+      if(trail >= 7*u && marks.length){ text+=" "; morse+="/ "; }
+    }
+  }
+  live.textContent = cur ? cur.replace(/\./g,"•").replace(/-/g,"—") : "\u00a0";
+  if(text.trim()){ out.classList.remove("empty"); out.textContent=text; out.scrollTop=out.scrollHeight; }
+  morseEl.textContent = morse.replace(/\./g,"•").replace(/-/g,"—");
+  morseEl.scrollTop = morseEl.scrollHeight;
 }
-
-function onMark(d){
-  if(d < 18) return; // ruido
-  if(d < unit*2){ symbols+="."; unit = clamp(unit*0.7 + d*0.3); }
-  else{ symbols+="-"; unit = clamp(unit*0.7 + (d/3)*0.3); }
-  if(symbols.length>7) symbols=symbols.slice(-7);
-  letterFlushed=false; spaced=false; render();
-}
-const clamp = v => Math.min(400, Math.max(30, v));
 
 function tick(){
-  const now = performance.now();
-  const lvl = measure();
-  const t = threshold();
+  const now=performance.now();
+  if(++tickN % 5 === 0) trackPeak(now);
+  const lvl=measure(), t=threshold();
   bar.style.width = Math.min(100, lvl/0.5*100)+"%";
-
   if(!tone && lvl > t){
-    // inicio de pitido: evaluar pausa previa
-    const gap = now - tEnd;
-    if(symbols || text){
-      if(gap >= unit*5.5) { flushLetter(); addSpace(); }
-      else if(gap >= unit*2.3) flushLetter();
-    }
     tone=true; tStart=now; lamp.classList.add("on");
-  }else if(tone && lvl < t*0.6){
+  }else if(tone && lvl < t*0.7){
     tone=false; tEnd=now; lamp.classList.remove("on");
-    onMark(now - tStart);
-  }else if(!tone){
-    const gap = now - tEnd;
-    if(!letterFlushed && gap >= unit*3.2) flushLetter();
-    if(letterFlushed && !spaced && text && gap >= unit*7){ addSpace(); spaced=true; }
+    const d = now - tStart;
+    if(d >= MIN_MARK){
+      marks.push({d, gap: marks.length ? tStart - lastEnd : 0});
+      if(marks.length > MAX_MARKS) marks.shift();
+      lastEnd = now;
+      decode();
+    }
   }
+  if(tickN % 15 === 0) decode();
 }
 
 async function start(){
   msg.textContent="";
   try{
-    stream = await navigator.mediaDevices.getUserMedia({audio:{
-      echoCancellation:false, noiseSuppression:false, autoGainControl:false
-    }});
+    stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
   }catch(e){
-    msg.textContent = location.protocol==="file:" || !window.isSecureContext
-      ? "Sin acceso al micrófono. Abre el archivo desde una página https."
-      : "Permiso de micrófono denegado. Actívalo en el navegador.";
+    msg.textContent = !window.isSecureContext ? "Sin acceso al micrófono. Abre el archivo desde una página https."
+                                              : "Permiso de micrófono denegado. Actívalo en el navegador.";
     return;
   }
   ctx = new (window.AudioContext||window.webkitAudioContext)();
   await ctx.resume();
   const src = ctx.createMediaStreamSource(stream);
-  analyser = ctx.createAnalyser();
-  analyser.fftSize = 2048; // 2048 muestras ≈ 43 ms
+  analyser = ctx.createAnalyser(); analyser.fftSize = 1024; analyser.smoothingTimeConstant=0;
   buf = new Float32Array(analyser.fftSize);
   src.connect(analyser);
-  tone=false; tEnd=performance.now();
+  analyser2 = ctx.createAnalyser(); analyser2.fftSize = 8192; analyser2.smoothingTimeConstant = 0;
+  fbuf = new Float32Array(analyser2.frequencyBinCount);
+  src.connect(analyser2);
+  tone=false; tEnd=performance.now(); lastEnd=tEnd;
   timer = setInterval(tick, 10);
   running=true; go.textContent="Detener";
 }
@@ -198,20 +241,21 @@ function stop(){
   clearInterval(timer);
   if(stream) stream.getTracks().forEach(t=>t.stop());
   if(ctx) ctx.close();
-  flushLetter();
   lamp.classList.remove("on"); bar.style.width="0";
   running=false; go.textContent="Escuchar";
+  decode(true);
 }
 go.onclick = () => running ? stop() : start();
 
 $("clear").onclick = () => {
-  text=""; symbols=""; letterFlushed=true; spaced=false; unit=80;
+  marks=[]; lastEnd=performance.now(); tEnd=lastEnd;
   out.classList.add("empty"); out.textContent="Toca «Escuchar» y acerca el teléfono a la fuente.";
-  live.innerHTML="&nbsp;";
+  live.innerHTML="&nbsp;"; morseEl.textContent="";
 };
 $("copy").onclick = async () => {
-  if(!text) return;
-  try{ await navigator.clipboard.writeText(text); msg.textContent="Texto copiado."; }
+  const txt = out.classList.contains("empty") ? "" : out.textContent;
+  if(!txt) return;
+  try{ await navigator.clipboard.writeText(txt); msg.textContent="Texto copiado."; }
   catch(e){ msg.textContent="No se pudo copiar."; }
   setTimeout(()=>msg.textContent="",1800);
 };
