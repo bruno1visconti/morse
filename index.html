@@ -41,7 +41,7 @@
 <body>
 <main>
   <h1>Decodificador Morse</h1>
-  <p class="sub">Escucha pitidos cerca de 600 Hz y los traduce a texto.</p>
+  <p class="sub">Escucha pitidos cerca de 600 Hz y los traduce a texto. Barra: margen del tono sobre el ruido.</p>
 
   <div class="lampwrap">
     <div id="lamp" aria-hidden="true"></div>
@@ -74,7 +74,7 @@
     <input id="freq" type="range" min="300" max="1500" step="10" value="600"><output id="freqv">600 Hz</output></div>
   <div class="row"><label for="sens">Sensibilidad</label>
     <input id="sens" type="range" min="1" max="10" step="1" value="6"><output id="sensv">6</output></div>
-  <label class="chk"><input type="checkbox" id="auto" checked> Seguir el tono automáticamente</label>
+  <label class="chk"><input type="checkbox" id="auto" checked> Ajustar fino al tono (±120 Hz)</label>
   <label class="chk"><input type="checkbox" id="autospeed" checked> Velocidad automática</label>
   <div class="row"><label for="dot">Punto (ms)</label>
     <input id="dot" type="range" min="30" max="400" step="5" value="90"><output id="dotv">90</output></div>
@@ -93,39 +93,45 @@ const lamp=$("lamp"), bar=$("bar"), thr=$("thr"), live=$("live"), out=$("out"), 
 const go=$("go"), freqEl=$("freq"), sensEl=$("sens"), dotEl=$("dot");
 
 let ctx=null, analyser=null, analyser2=null, stream=null, timer=null, buf=null, fbuf=null;
-let running=false, tickN=0, pkHold=0, pkTime=0;
+let fEff=600, running=false, tickN=0, pkHold=0, pkTime=0;
 let tone=false, tStart=0, lastEnd=0, tEnd=performance.now();
 let marks=[];            // {d: duración ms, gap: pausa previa ms}
-const MIN_MARK=25, MAX_MARKS=20000;
+const MIN_MARK=35, MAX_MARKS=20000;
 
-function threshold(){ return 0.34 - sensEl.value*0.028; }
+function thrDb(){ return 16 - sensEl.value; }  // margen mínimo tono/ruido en dB
 function updateLabels(){
   $("freqv").textContent = freqEl.value+" Hz";
   $("sensv").textContent = sensEl.value;
   $("dotv").textContent = dotEl.value;
-  thr.style.left = Math.min(100, threshold()/0.5*100)+"%";
+  thr.style.left = Math.min(100, thrDb()/30*100)+"%";
 }
-freqEl.oninput = sensEl.oninput = dotEl.oninput = () => { updateLabels(); decode(); };
+freqEl.oninput = sensEl.oninput = dotEl.oninput = () => { fEff=+freqEl.value; updateLabels(); decode(); };
 $("autospeed").onchange = () => { dotEl.disabled = $("autospeed").checked; decode(); };
 dotEl.disabled = true;
 updateLabels();
 
-function goertzel(x, f, fs){
+let hann=null, xw=null;
+function goertzelW(x, f, fs){
   const k = 2*Math.cos(2*Math.PI*f/fs); let s1=0, s2=0;
-  for(let i=0;i<x.length;i++){
-    const w = 0.5-0.5*Math.cos(2*Math.PI*i/(x.length-1));
-    const s = x[i]*w + k*s1 - s2; s2=s1; s1=s;
-  }
+  for(let i=0;i<x.length;i++){ const s = x[i] + k*s1 - s2; s2=s1; s1=s; }
   return s1*s1 + s2*s2 - k*s1*s2;
 }
+// Devuelve margen en dB entre el tono y el ruido de bandas vecinas (resiste viento, cotorras, soplido)
 function measure(){
   analyser.getFloatTimeDomainData(buf);
-  const fs=ctx.sampleRate, f0=+freqEl.value, N=buf.length;
-  let energy=0;
-  for(let i=0;i<N;i++){ const w=0.5-0.5*Math.cos(2*Math.PI*i/(N-1)); energy += (buf[i]*w)*(buf[i]*w); }
-  if(energy < 5e-5) return 0;
-  const p = Math.max(goertzel(buf,f0-40,fs), goertzel(buf,f0,fs), goertzel(buf,f0+40,fs));
-  return p / (N * energy * 0.75);
+  const fs=ctx.sampleRate, N=buf.length, f0=fEff;
+  if(!hann){ hann=new Float32Array(N); xw=new Float32Array(N);
+    for(let i=0;i<N;i++) hann[i]=0.5-0.5*Math.cos(2*Math.PI*i/(N-1)); }
+  for(let i=0;i<N;i++) xw[i]=buf[i]*hann[i];
+  const pt = Math.max(goertzelW(xw,f0-25,fs), goertzelW(xw,f0,fs), goertzelW(xw,f0+25,fs));
+  if(Math.sqrt(pt)*4/N < 5e-4) return 0;            // sin señal útil
+  const refs=[];
+  for(const d of [-300,-240,-180,-120,120,180,240,300]){
+    const f=f0+d; if(f>60 && f<fs/2-100) refs.push(goertzelW(xw,f,fs));
+  }
+  refs.sort((a,b)=>a-b);
+  const nz = refs.length ? refs[refs.length>>1] : 1e-12;   // mediana: ignora chillidos aislados
+  return 10*Math.log10(pt/(nz+1e-12));
 }
 function peakFreq(){
   analyser2.getFloatFrequencyData(fbuf);
@@ -139,14 +145,15 @@ function peakFreq(){
 }
 function trackPeak(now){
   const f = peakFreq();
+  const base = +freqEl.value;
   if(f){
     pkHold=f; pkTime=now;
-    $("peak").textContent = Math.round(f)+" Hz";
-    if($("auto").checked){
-      freqEl.value = Math.round(Math.min(1500, Math.max(300, (+freqEl.value)*0.75 + f*0.25)));
-      updateLabels();
-    }
+    // solo seguir tonos cercanos a la frecuencia elegida (±120 Hz): evita armónicos y ruido
+    if($("auto").checked && Math.abs(f-base) <= 120) fEff = fEff*0.7 + f*0.3;
+    else if(!$("auto").checked) fEff = base;
+    $("peak").textContent = Math.round(f)+" Hz  (usando "+Math.round(fEff)+" Hz)";
   }else if(now - pkTime > 1200){
+    fEff = base;
     $("peak").textContent = pkHold ? "sin tono (último: "+Math.round(pkHold)+" Hz)" : "sin tono";
   }
 }
@@ -195,23 +202,32 @@ function decode(final){
   morseEl.scrollTop = morseEl.scrollHeight;
 }
 
+const BRIDGE=25;           // ms: une cortes breves por desvanecimiento
+let cur=null;
+function closeCur(){
+  if(cur && cur.e!==null){
+    const d = cur.e - cur.s;
+    if(d >= MIN_MARK){
+      marks.push({d, gap: marks.length ? cur.s - lastEnd : 0});
+      if(marks.length > MAX_MARKS) marks.shift();
+      lastEnd = cur.e; decode();
+    }
+  }
+  cur=null;
+}
 function tick(){
   const now=performance.now();
   if(++tickN % 5 === 0) trackPeak(now);
-  const lvl=measure(), t=threshold();
-  bar.style.width = Math.min(100, lvl/0.5*100)+"%";
-  if(!tone && lvl > t){
-    tone=true; tStart=now; lamp.classList.add("on");
-  }else if(tone && lvl < t*0.7){
-    tone=false; tEnd=now; lamp.classList.remove("on");
-    const d = now - tStart;
-    if(d >= MIN_MARK){
-      marks.push({d, gap: marks.length ? tStart - lastEnd : 0});
-      if(marks.length > MAX_MARKS) marks.shift();
-      lastEnd = now;
-      decode();
-    }
+  const snr=measure(), t=thrDb();
+  bar.style.width = Math.min(100, Math.max(0,snr)/30*100)+"%";
+  if(!tone && snr > t){
+    tone=true; lamp.classList.add("on");
+    if(cur && cur.e!==null && now-cur.e <= BRIDGE) cur.e=null;
+    else { closeCur(); cur={s:now,e:null}; }
+  }else if(tone && snr < t-3){
+    tone=false; tEnd=now; cur.e=now; lamp.classList.remove("on");
   }
+  if(!tone && cur && cur.e!==null && now-cur.e > BRIDGE) closeCur();
   if(tickN % 15 === 0) decode();
 }
 
@@ -233,7 +249,7 @@ async function start(){
   analyser2 = ctx.createAnalyser(); analyser2.fftSize = 8192; analyser2.smoothingTimeConstant = 0;
   fbuf = new Float32Array(analyser2.frequencyBinCount);
   src.connect(analyser2);
-  tone=false; tEnd=performance.now(); lastEnd=tEnd;
+  tone=false; cur=null; tEnd=performance.now(); lastEnd=tEnd;
   timer = setInterval(tick, 10);
   running=true; go.textContent="Detener";
 }
@@ -241,8 +257,8 @@ function stop(){
   clearInterval(timer);
   if(stream) stream.getTracks().forEach(t=>t.stop());
   if(ctx) ctx.close();
-  if(tone){ const now=performance.now(), d=now-tStart; tone=false; tEnd=now;
-    if(d>=MIN_MARK) marks.push({d, gap: marks.length ? tStart-lastEnd : 0}); }
+  if(tone){ tone=false; tEnd=performance.now(); cur.e=tEnd; }
+  closeCur();
   lamp.classList.remove("on"); bar.style.width="0";
   running=false; go.textContent="Escuchar";
   decode(true);
@@ -250,7 +266,7 @@ function stop(){
 go.onclick = () => running ? stop() : start();
 
 $("clear").onclick = () => {
-  marks=[]; lastEnd=performance.now(); tEnd=lastEnd;
+  marks=[]; cur=null; lastEnd=performance.now(); tEnd=lastEnd;
   out.classList.add("empty"); out.textContent="Toca «Escuchar» y acerca el teléfono a la fuente.";
   live.innerHTML="&nbsp;"; morseEl.textContent="";
 };
@@ -264,3 +280,4 @@ $("copy").onclick = async () => {
 </script>
 </body>
 </html>
+
